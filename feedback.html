@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户反馈 - Start—king</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 打开反馈按钮 */
+        .open-feedback-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #fff;
+            border: none;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            cursor: pointer;
+            font-size: 28px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            z-index: 1000;
+        }
+
+        .open-feedback-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 25px rgba(0,0,0,0.3);
+        }
+
+        /* 弹窗遮罩 */
+        .feedback-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .feedback-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* 弹窗主体 */
+        .feedback-modal {
+            background: #fff;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 450px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+            position: relative;
+        }
+
+        .feedback-overlay.active .feedback-modal {
+            transform: scale(1);
+        }
+
+        /* 关闭按钮 */
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: #f0f0f0;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 32px;
+            text-align: center;
+            color: #666;
+            transition: background 0.2s ease;
+        }
+
+        .close-btn:hover {
+            background: #e0e0e0;
+        }
+
+        /* 标题 */
+        .modal-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .modal-subtitle {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 24px;
+        }
+
+        /* 表单元素 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #444;
+            margin-bottom: 8px;
+        }
+
+        .form-select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e8e8e8;
+            border-radius: 10px;
+            font-size: 15px;
+            background: #fff;
+            cursor: pointer;
+            transition: border-color 0.2s ease;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+        }
+
+        .form-select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e8e8e8;
+            border-radius: 10px;
+            font-size: 15px;
+            resize: vertical;
+            min-height: 120px;
+            font-family: inherit;
+            transition: border-color 0.2s ease;
+        }
+
+        .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* 提交按钮 */
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        /* 成功提示 */
+        .success-message {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .success-message.active {
+            display: block;
+        }
+
+        .success-icon {
+            width: 60px;
+            height: 60px;
+            background: #e8f5e9;
+            border-radius: 50%;
+            margin: 0 auto 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+        }
+
+        .success-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .success-desc {
+            font-size: 14px;
+            color: #888;
+        }
+
+        /* 隐藏表单 */
+        .form-content {
+            transition: opacity 0.3s ease;
+        }
+
+        .form-content.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- 打开反馈按钮 -->
+    <button class="open-feedback-btn" id="openFeedback" title="提交反馈">💬</button>
+
+    <!-- 反馈弹窗 -->
+    <div class="feedback-overlay" id="feedbackOverlay">
+        <div class="feedback-modal">
+            <button class="close-btn" id="closeModal">×</button>
+
+            <!-- 表单内容 -->
+            <div class="form-content" id="formContent">
+                <h2 class="modal-title">感谢您的反馈</h2>
+                <p class="modal-subtitle">您的意见对我们非常重要</p>
+
+                <form id="feedbackForm">
+                    <div class="form-group">
+                        <label class="form-label" for="feedbackType">反馈类型</label>
+                        <select class="form-select" id="feedbackType" required>
+                            <option value="">请选择反馈类型</option>
+                            <option value="feature">💡 功能建议</option>
+                            <option value="issue">🐛 使用问题</option>
+                            <option value="ui">🎨 界面优化</option>
+                            <option value="other">📝 其他</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="feedbackContent">详细内容</label>
+                        <textarea
+                            class="form-textarea"
+                            id="feedbackContent"
+                            placeholder="请描述您的建议或遇到的问题..."
+                            required
+                        ></textarea>
+                    </div>
+
+                    <button type="submit" class="submit-btn">提交反馈</button>
+                </form>
+            </div>
+
+            <!-- 成功提示 -->
+            <div class="success-message" id="successMessage">
+                <div class="success-icon">✅</div>
+                <h3 class="success-title">提交成功！</h3>
+                <p class="success-desc">感谢您的反馈，我们会认真处理</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM元素
+        const openBtn = document.getElementById('openFeedback');
+        const overlay = document.getElementById('feedbackOverlay');
+        const closeBtn = document.getElementById('closeModal');
+        const form = document.getElementById('feedbackForm');
+        const formContent = document.getElementById('formContent');
+        const successMessage = document.getElementById('successMessage');
+
+        // 打开弹窗
+        openBtn.addEventListener('click', () => {
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+
+        // 关闭弹窗
+        function closeModal() {
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+
+            // 重置表单（延迟执行以显示动画）
+            setTimeout(() => {
+                form.reset();
+                formContent.classList.remove('hidden');
+                successMessage.classList.remove('active');
+            }, 300);
+        }
+
+        closeBtn.addEventListener('click', closeModal);
+
+        // 点击遮罩关闭
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) {
+                closeModal();
+            }
+        });
+
+        // ESC键关闭
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && overlay.classList.contains('active')) {
+                closeModal();
+            }
+        });
+
+        // 提交表单
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            // 获取表单数据
+            const feedbackData = {
+                type: document.getElementById('feedbackType').value,
+                typeText: document.getElementById('feedbackType').options[
+                    document.getElementById('feedbackType').selectedIndex
+                ].text,
+                content: document.getElementById('feedbackContent').value,
+                timestamp: new Date().toISOString(),
+                userAgent: navigator.userAgent
+            };
+
+            // 模拟提交 - 输出到控制台
+            console.log('========== 用户反馈提交 ==========');
+            console.log('反馈时间:', feedbackData.timestamp);
+            console.log('反馈类型:', feedbackData.typeText);
+            console.log('反馈内容:', feedbackData.content);
+            console.log('用户设备:', feedbackData.userAgent);
+            console.log('===================================');
+
+            // 显示成功提示
+            formContent.classList.add('hidden');
+            successMessage.classList.add('active');
+
+            // 3秒后关闭弹窗
+            setTimeout(() => {
+                closeModal();
+            }, 3000);
+        });
+    </script>
+</body>
+</html>
